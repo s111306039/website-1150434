@@ -139,19 +139,6 @@
             box-shadow: inset 0 0 60px rgba(0, 0, 0, 0.85);
             pointer-events: none;
         }
-        /* 衛星底圖微調：強化真實空拍色調與對比 */
-        .satellite-photo-bg {
-            filter: contrast(1.08) saturate(0.88) brightness(0.82);
-        }
-
-        /* 路線動畫 */
-        @keyframes dash-flow { to { stroke-dashoffset: -40; } }
-        .route-animated { stroke-dasharray: 12 8; animation: dash-flow 1.2s linear infinite; }
-        @keyframes pulse-ring {
-            0% { transform: scale(0.8); opacity: 0.9; }
-            100% { transform: scale(2.0); opacity: 0; }
-        }
-        .pulse-node { transform-box: fill-box; transform-origin: center; animation: pulse-ring 1.8s infinite; }
 
         .map-node { cursor: pointer; transition: filter 0.15s ease, opacity 0.15s ease; }
         .map-node:hover { filter: brightness(1.25) drop-shadow(0 0 6px rgba(255, 255, 255, 0.55)); }
@@ -172,9 +159,15 @@
             <span class="hidden md:inline text-slate-600">|</span>
             <span class="hidden md:inline text-slate-300">案件名稱：<strong class="text-white">微光工作室失蹤案</strong></span>
         </div>
-        <div class="flex items-center gap-2 shrink-0">
-            <span class="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span>
-            <span class="text-red-300 font-bold">系統狀態：調查中</span>
+        <div class="flex items-center gap-3 shrink-0">
+            <!-- 非全螢幕時顯示的全螢幕按鈕（進入全螢幕後會自動隱藏） -->
+            <button id="btn-fullscreen" onclick="enterFullscreen()" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-cyan-300 text-[11px] flex items-center gap-1 transition">
+                <i class="fa-solid fa-expand"></i> 全螢幕
+            </button>
+            <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span>
+                <span class="text-red-300 font-bold">系統狀態：調查中</span>
+            </div>
         </div>
     </div>
 
@@ -190,7 +183,7 @@
 
         <!-- 左側桌面圖示欄（主要證物 + 其他案件資料夾） -->
         <div class="relative z-10 p-3 grid grid-flow-col grid-rows-5 sm:grid-rows-6 gap-x-2 gap-y-2 w-fit">
-            
+
             <!-- 1. 主要案件資料夾 -->
             <div class="desktop-icon" ondblclick="openWindow('win-case-2208')" onclick="selectIcon(this)" data-win="win-case-2208">
                 <i class="fa-solid fa-folder-open text-4xl text-amber-400 drop-shadow"></i>
@@ -312,7 +305,7 @@
         </div>
 
         <!-- ==================== 視窗 3：音訊播放器 VOICE-2208 ==================== -->
-        <div id="win-audio" class="os-window hidden" style="top: 70px; left: 130px; width: 420px; height: 215px;">
+        <div id="win-audio" class="os-window hidden" style="top: 70px; left: 130px; width: 420px; height: 220px;">
             <div class="win-titlebar" onmousedown="startDrag(event, 'win-audio')" ontouchstart="startDrag(event, 'win-audio')">
                 <div class="flex items-center gap-2 text-xs font-bold text-cyan-300">
                     <i class="fa-solid fa-file-audio"></i> 鑑識音訊播放器 - VOICE-2208_被害人求救錄音.mp3
@@ -324,25 +317,32 @@
                 </div>
             </div>
             <div class="p-4 flex-1 flex flex-col justify-center bg-slate-950 overflow-hidden">
+                <!-- ========================================================================= -->
+                <!-- ★ [檔案位置 4/4] 被害人求救錄音檔                                          -->
+                <!-- 請將音檔放在與此 HTML 相同的資料夾，並將下方 src="VOICE-2208.mp3" 改為您的檔名 -->
+                <!-- ========================================================================= -->
+                <audio id="audio-player" src="VOICE-2208.mp3" preload="metadata"></audio>
+
                 <!-- 播放器介面 -->
                 <div class="bg-slate-900 border border-slate-800 rounded-lg p-3.5 space-y-3 shrink-0">
-                    <div class="flex items-center justify-between text-xs">
-                        <span class="font-bold text-white truncate">VOICE-2208_被害人求救錄音.mp3</span>
-                        <span class="font-mono text-cyan-400 shrink-0">22:08｜約 42 秒</span>
+                    <div class="flex items-center justify-between text-xs gap-2">
+                        <span id="audio-filename" class="font-bold text-white truncate">VOICE-2208_被害人求救錄音.mp3</span>
+                        <label class="px-2 py-0.5 bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-600 rounded text-[10px] cursor-pointer shrink-0 transition">
+                            <i class="fa-solid fa-upload mr-1"></i>載入音檔
+                            <input type="file" accept="audio/*" class="hidden" onchange="loadLocalAudio(this)">
+                        </label>
                     </div>
                     <!-- 進度條 -->
                     <div class="space-y-1">
-                        <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
-                            <div id="audio-progress" class="h-full bg-cyan-500 w-0 transition-all duration-300"></div>
-                        </div>
+                        <input id="audio-seek" type="range" min="0" max="100" value="0" class="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-cyan-500">
                         <div class="flex justify-between text-[10px] font-mono text-slate-400">
                             <span id="audio-time-current">00:00</span>
-                            <span>00:42</span>
+                            <span id="audio-time-duration">00:00</span>
                         </div>
                     </div>
                     <!-- 控制按鈕 -->
                     <div class="flex items-center justify-center gap-3">
-                        <button id="btn-audio-play" class="w-10 h-10 rounded-full bg-cyan-600 hover:bg-cyan-500 text-white flex items-center justify-center transition" title="播放 (語音合成)">
+                        <button id="btn-audio-play" class="w-10 h-10 rounded-full bg-cyan-600 hover:bg-cyan-500 text-white flex items-center justify-center transition" title="播放">
                             <i class="fa-solid fa-play ml-0.5"></i>
                         </button>
                         <button id="btn-audio-pause" class="w-9 h-9 rounded-full bg-slate-800 hover:bg-amber-600 text-white flex items-center justify-center transition" title="暫停">
@@ -372,16 +372,16 @@
             <div class="relative flex-1 bg-black overflow-hidden flex flex-col">
                 <div class="relative flex-1 overflow-hidden">
                     <!-- ========================================================================= -->
-                    <!-- ★ [檔案位置 1/3] CAM 01 監視器影片                                         -->
-                    <!-- 請將影片放在與此 HTML 相同的資料夾，並將下方 src="CAM01.mp4" 改為您的檔名 -->
+                    <!-- ★ [檔案位置 1/4] CAM 01 監視器影片                                         -->
+                    <!-- 請將影片放在與此 HTML 相同的資料夾，並將下方 src 改為您的實際檔名           -->
                     <!-- ========================================================================= -->
-                    <video id="video-cctv1" src="Silver_hatchback_driving_rainy_s…_4f99fbda.mp4" autoplay loop muted playsinline controls
+                    <video id="video-cctv1" src="CCTV-01_光復西路.mp4" autoplay loop muted playsinline controls
                            onerror="document.getElementById('fallback-cctv1').classList.remove('hidden')"
                            class="w-full h-full object-cover bg-black"></video>
                     <!-- 找不到檔案時顯示本機上傳按鈕 -->
                     <div id="fallback-cctv1" class="hidden absolute inset-0 z-30 bg-slate-950/95 flex flex-col items-center justify-center gap-3 p-4 text-center">
                         <i class="fa-solid fa-video-slash text-3xl text-slate-500"></i>
-                        <div class="text-xs text-slate-300">無法自動讀取 CAM01.mp4，請直接選取影片檔：</div>
+                        <div class="text-xs text-slate-300">無法自動讀取 CAM01 影片，請直接選取影片檔：</div>
                         <label class="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded cursor-pointer transition">
                             <i class="fa-solid fa-upload mr-1"></i>選擇 CAM 01 影片
                             <input type="file" accept="video/*" class="hidden" onchange="loadLocalVideo(this, 'video-cctv1', 'fallback-cctv1')">
@@ -411,16 +411,16 @@
             <div class="relative flex-1 bg-black overflow-hidden flex flex-col">
                 <div class="relative flex-1 overflow-hidden">
                     <!-- ========================================================================= -->
-                    <!-- ★ [檔案位置 2/3] CAM 02 監視器影片                                         -->
-                    <!-- 請將影片放在與此 HTML 相同的資料夾，並將下方 src="CAM02.mp4" 改為您的檔名 -->
+                    <!-- ★ [檔案位置 2/4] CAM 02 監視器影片                                         -->
+                    <!-- 請將影片放在與此 HTML 相同的資料夾，並將下方 src 改為您的實際檔名           -->
                     <!-- ========================================================================= -->
-                    <video id="video-cctv2" src="Empty_road_surveillance_footage_cbab9b89.mp4" autoplay loop muted playsinline controls
+                    <video id="video-cctv2" src="CCTV-02_河堤南路.mp4" autoplay loop muted playsinline controls
                            onerror="document.getElementById('fallback-cctv2').classList.remove('hidden')"
                            class="w-full h-full object-cover bg-black"></video>
                     <!-- 找不到檔案時顯示本機上傳按鈕 -->
                     <div id="fallback-cctv2" class="hidden absolute inset-0 z-30 bg-slate-950/95 flex flex-col items-center justify-center gap-3 p-4 text-center">
                         <i class="fa-solid fa-video-slash text-3xl text-slate-500"></i>
-                        <div class="text-xs text-slate-300">無法自動讀取 CAM02.mp4，請直接選取影片檔：</div>
+                        <div class="text-xs text-slate-300">無法自動讀取 CAM02 影片，請直接選取影片檔：</div>
                         <label class="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded cursor-pointer transition">
                             <i class="fa-solid fa-upload mr-1"></i>選擇 CAM 02 影片
                             <input type="file" accept="video/*" class="hidden" onchange="loadLocalVideo(this, 'video-cctv2', 'fallback-cctv2')">
@@ -469,36 +469,12 @@
                 <!-- 地圖視窗 -->
                 <div id="map-container" class="relative flex-1 overflow-hidden">
                     <svg id="satellite-map" viewBox="0 0 1000 660" class="w-full h-full">
-                        <defs>
-                            <radialGradient id="east-urban" cx="76%" cy="50%" r="42%">
-                                <stop offset="0%" stop-color="#353b3c" />
-                                <stop offset="100%" stop-color="#1e2722" />
-                            </radialGradient>
-                            <radialGradient id="west-ind" cx="25%" cy="48%" r="40%">
-                                <stop offset="0%" stop-color="#2e3430" />
-                                <stop offset="100%" stop-color="#19241c" />
-                            </radialGradient>
-                            <linearGradient id="river-grad" x1="0%" y1="0%" x2="100%" y2="0%">
-                                <stop offset="0%" stop-color="#1a3436" />
-                                <stop offset="50%" stop-color="#284c4e" />
-                                <stop offset="100%" stop-color="#1a3436" />
-                            </linearGradient>
-                            <pattern id="gravel-pattern" width="8" height="8" patternUnits="userSpaceOnUse">
-                                <rect width="8" height="8" fill="#635847"/>
-                                <circle cx="2" cy="2" r="1.2" fill="#8c7d65"/>
-                                <circle cx="6" cy="5" r="1.1" fill="#463e32"/>
-                            </pattern>
-                            <pattern id="iron-truss" width="14" height="14" patternUnits="userSpaceOnUse">
-                                <path d="M0 14 L14 0 M0 0 L14 14" stroke="#cbd5e1" stroke-width="1.3" opacity="0.65"/>
-                            </pattern>
-                        </defs>
-
                         <g id="map-viewport">
                             <!-- ========================================================================= -->
-                            <!-- ★ [檔案位置 3/4] 衛星空拍地圖圖片 (全景圖 overviewMap)                     -->
-                            <!-- 請將圖片放在與此 HTML 相同的資料夾，並修改下方 href 及 JS 中的 overviewMap -->
+                            <!-- ★ [檔案位置 3/4] 衛星空拍地圖圖片                                          -->
+                            <!-- 請將圖片放在與此 HTML 相同的資料夾，並修改下方 href 及 JS 中的偵測檔名     -->
                             <!-- ========================================================================= -->
-                            <image id="map-bg-image" href="Gemini_Generated_Image_d28811c5d67ad0e6.jpeg" x="0" y="0" width="1000" height="660" preserveAspectRatio="xMidYMid slice" />
+                            <image id="map-bg-image" href="BDAEADA6-A48A-4E76-A7FE-7DBDBE743C9A.png" x="0" y="0" width="1000" height="660" preserveAspectRatio="xMidYMid slice" />
 
                             <!-- 可點擊的透明熱區：直接對應圖片上的 CAM 01 與 CAM 02，點擊開啟對應監控畫面 -->
                             <rect class="map-node" onclick="openWindow('win-cctv1')" x="802" y="380" width="76" height="32" rx="6" fill="transparent" title="點擊開啟 CAM 01 光復西路監視器" />
@@ -579,6 +555,50 @@
     </div>
 
     <script>
+        // ==================== 0. 全螢幕控制 ====================
+        const btnFullscreen = document.getElementById('btn-fullscreen');
+        function showFsTip(msg) {
+            let tip = document.getElementById('fs-tip');
+            if (!tip) {
+                tip = document.createElement('div');
+                tip.id = 'fs-tip';
+                tip.className = 'fixed top-10 right-4 z-[1500] px-3 py-1.5 rounded bg-slate-900 border border-cyan-500/50 text-cyan-200 text-xs shadow-xl transition-opacity duration-300';
+                document.body.appendChild(tip);
+            }
+            tip.textContent = msg;
+            tip.style.opacity = '1';
+            clearTimeout(tip._t);
+            tip._t = setTimeout(() => { tip.style.opacity = '0'; }, 3000);
+        }
+        function enterFullscreen() {
+            const el = document.documentElement;
+            try {
+                if (el.requestFullscreen) {
+                    const p = el.requestFullscreen();
+                    if (p && typeof p.catch === 'function') {
+                        p.catch(() => {
+                            showFsTip('目前預覽視窗限制全螢幕，請直接用瀏覽器開啟檔案或按 F11');
+                        });
+                    }
+                } else if (el.webkitRequestFullscreen) {
+                    el.webkitRequestFullscreen();
+                } else if (el.msRequestFullscreen) {
+                    el.msRequestFullscreen();
+                } else {
+                    showFsTip('此瀏覽器不支援全螢幕 API，請按 F11');
+                }
+            } catch (err) {
+                showFsTip('目前預覽視窗限制全螢幕，請直接用瀏覽器開啟檔案或按 F11');
+            }
+        }
+        function updateFullscreenButton() {
+            const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement);
+            btnFullscreen.classList.toggle('hidden', isFs);
+        }
+        document.addEventListener('fullscreenchange', updateFullscreenButton);
+        document.addEventListener('webkitfullscreenchange', updateFullscreenButton);
+        document.addEventListener('msfullscreenchange', updateFullscreenButton);
+
         // ==================== 1. 視窗管理系統 ====================
         let zIndexCounter = 100;
         const winMeta = {
@@ -621,7 +641,7 @@
             const win = document.getElementById(id);
             win.classList.add('hidden');
             win.classList.remove('minimized', 'maximized');
-            if (id === 'win-audio') stopSpeech();
+            if (id === 'win-audio') stopAudio();
             updateTaskbar();
         }
 
@@ -691,7 +711,7 @@
         }
         function restartSystem() {
             toggleStartMenu();
-            stopSpeech();
+            stopAudio();
             const overlay = document.getElementById('power-overlay');
             const content = document.getElementById('power-content');
             overlay.classList.remove('hidden');
@@ -703,7 +723,7 @@
         }
         function shutdownSystem() {
             toggleStartMenu();
-            stopSpeech();
+            stopAudio();
             const overlay = document.getElementById('power-overlay');
             const content = document.getElementById('power-content');
             overlay.classList.remove('hidden');
@@ -741,45 +761,71 @@
         updateClock();
         setInterval(updateClock, 10000);
 
-        // ==================== 2. 音訊播放 (TTS) ====================
-        const speechText = "咳、好黑……我在後車廂裡……不知道誰把我打暈載走了，外面雨好大……剛過一個平交道，車子還在筆直往前衝……唔！車子突然猛地向右轉，我整個人被甩到左邊車壁！接著車頭明顯往上抬，我整個人往尾門方向滑，引擎爬坡的聲音好大，輪胎還連續壓過三個減速帶！爬坡結束了，車子馬上向左轉。底盤下突然出現空曠的回音跟金屬接縫聲，旁邊風聲跟水聲很大，應該正在過一座鐵橋……剛下橋沒幾秒，車子又再次向右轉！柏油路突然沒了，車身劇烈上下亂跳，一堆碎石子一直打在底盤上……大概顛了兩分鐘……等等，打在車頂上的大雨聲突然變悶了，變成頭頂上方很空曠、很響亮的鐵皮屋頂敲雨聲！車子停下來了……它在倒車停進去……引擎熄火了，有人走過來開後車廂了，拜託誰聽到快報警！";
-        const synth = window.speechSynthesis;
-        let progTimer = null, progSec = 0;
+        // ==================== 2. 音訊播放器（使用自訂音檔） ====================
+        const audioPlayer = document.getElementById('audio-player');
+        const audioSeek = document.getElementById('audio-seek');
+        const audioCurrent = document.getElementById('audio-time-current');
+        const audioDuration = document.getElementById('audio-time-duration');
+        const audioStatus = document.getElementById('audio-status');
 
-        function stopSpeech() {
-            if (synth) synth.cancel();
-            clearInterval(progTimer);
-            progSec = 0;
-            document.getElementById('audio-progress').style.width = '0%';
-            document.getElementById('audio-time-current').textContent = '00:00';
-            document.getElementById('audio-status').textContent = '已停止播放';
+        function formatTime(sec) {
+            if (!sec || isNaN(sec)) return '00:00';
+            const m = Math.floor(sec / 60);
+            const s = Math.floor(sec % 60);
+            return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
         }
+
+        function stopAudio() {
+            audioPlayer.pause();
+            audioPlayer.currentTime = 0;
+            audioSeek.value = 0;
+            audioCurrent.textContent = '00:00';
+            audioStatus.textContent = '已停止播放';
+        }
+
+        function loadLocalAudio(input) {
+            const file = input.files && input.files[0];
+            if (!file) return;
+            audioPlayer.src = URL.createObjectURL(file);
+            audioPlayer.load();
+            document.getElementById('audio-filename').textContent = file.name;
+            audioStatus.textContent = '已載入音檔';
+        }
+
+        audioPlayer.addEventListener('loadedmetadata', () => {
+            audioDuration.textContent = formatTime(audioPlayer.duration);
+        });
+        audioPlayer.addEventListener('timeupdate', () => {
+            if (audioPlayer.duration) {
+                audioSeek.value = (audioPlayer.currentTime / audioPlayer.duration) * 100;
+            }
+            audioCurrent.textContent = formatTime(audioPlayer.currentTime);
+        });
+        audioPlayer.addEventListener('ended', () => {
+            audioStatus.textContent = '播放結束';
+        });
+        audioPlayer.addEventListener('error', () => {
+            audioStatus.textContent = '找不到音檔，請點擊右上角「載入音檔」';
+        });
+
+        audioSeek.addEventListener('input', () => {
+            if (audioPlayer.duration) {
+                audioPlayer.currentTime = (audioSeek.value / 100) * audioPlayer.duration;
+            }
+        });
+
         document.getElementById('btn-audio-play').onclick = () => {
-            if (!synth) return;
-            if (synth.paused) { synth.resume(); return; }
-            stopSpeech();
-            const utter = new SpeechSynthesisUtterance(speechText);
-            utter.lang = 'zh-TW';
-            utter.rate = 0.85;
-            utter.onstart = () => {
-                document.getElementById('audio-status').textContent = '正在播放證物音檔...';
-                progTimer = setInterval(() => {
-                    if (progSec < 42) progSec++;
-                    document.getElementById('audio-progress').style.width = `${(progSec/42)*100}%`;
-                    document.getElementById('audio-time-current').textContent = `00:${String(progSec).padStart(2,'0')}`;
-                }, 1000);
-            };
-            utter.onend = () => {
-                clearInterval(progTimer);
-                document.getElementById('audio-status').textContent = '播放結束';
-            };
-            synth.speak(utter);
+            audioPlayer.play().then(() => {
+                audioStatus.textContent = '正在播放證物音檔...';
+            }).catch(() => {
+                audioStatus.textContent = '無法播放，請確認音檔或點擊「載入音檔」';
+            });
         };
         document.getElementById('btn-audio-pause').onclick = () => {
-            if (synth && synth.speaking) synth.pause();
-            document.getElementById('audio-status').textContent = '已暫停';
+            audioPlayer.pause();
+            audioStatus.textContent = '已暫停';
         };
-        document.getElementById('btn-audio-stop').onclick = stopSpeech;
+        document.getElementById('btn-audio-stop').onclick = stopAudio;
 
         // ==================== 3. 監視器影片控制 ====================
         function loadLocalVideo(input, videoId, fallbackId) {
@@ -811,8 +857,8 @@
                 const fb = document.getElementById('fallback-map');
                 if (fb) fb.classList.remove('hidden');
             };
-            // ★ 若您修改了地圖圖片檔名，這裡也要同步修改為您的預設全景地圖檔名：
-            probe.src = 'Gemini_Generated_Image_d28811c5d67ad0e6.jpeg';
+            // ★ 若您修改了地圖圖片檔名，這裡也要同步修改：
+            probe.src = 'Gemini_Generated_Image_d91bd2682f676420.jpeg';
         })();
 
         function replayCCTV1() {
@@ -831,14 +877,6 @@
         // ==================== 4. 地圖縮放與拖曳互動 ====================
         const mapContainer = document.getElementById('map-container');
         const mapViewport = document.getElementById('map-viewport');
-        const mapBgImage = document.getElementById('map-bg-image');
-
-        // =========================================================================
-        // ★ [檔案位置 3/4 & 4/4] 地圖圖片設定（全景圖 & 細節圖）
-        // 請將兩張地圖圖片放在與此 HTML 相同的資料夾，並確認下方檔名一致：
-        // =========================================================================
-        const overviewMap = 'Gemini_Generated_Image_d28811c5d67ad0e6.jpeg'; // ★ 全景圖 [檔案位置 3/4]
-        const detailMap = 'Gemini_Generated_Image_d91bd2682f676420.jpeg';   // ★ 細節圖 [檔案位置 4/4]
 
         // 地圖縮放設定
         let scale = 1;
@@ -848,30 +886,12 @@
         let startX = 0;
         let startY = 0;
 
-        // 記錄目前顯示的地圖
-        let showingDetailMap = false;
-
-        // 根據縮放比例自動切換圖片
-        function updateMapImage() {
-            const useDetailMap = scale >= 1.5;
-
-            if (useDetailMap !== showingDetailMap) {
-                mapBgImage.setAttribute(
-                    'href',
-                    useDetailMap ? detailMap : overviewMap
-                );
-                showingDetailMap = useDetailMap;
-            }
-        }
-
         // 套用地圖縮放與位置
         function applyTransform() {
             mapViewport.setAttribute(
                 'transform',
                 `translate(${panX}, ${panY}) scale(${scale})`
             );
-            // 每次縮放時檢查是否需要更換圖片
-            updateMapImage();
         }
 
         // 放大
